@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conquest.io</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d1117;
+  --bg2: #141b24;
+  --bg3: #1a2332;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8dcc8;
+  --text2: #9a8c7a;
+  --text3: #5a5040;
+  --gold: #c4aa5a;
+  --gold2: #8a7a3a;
+  --green: #4a7a3a;
+  --green2: #8ac87a;
+  --blue: #3a6a9a;
+  --blue2: #7aaabe;
+  --red: #8a3a3a;
+  --red2: #c87a7a;
+  --p1: #4a8aaa;
+  --p1light: #7ac4de;
+  --p2: #aa4a4a;
+  --p2light: #de7a7a;
+
+  --t-forest: #2d5a27;
+  --t-plains: #7a6a28;
+  --t-grassland: #3a6a2a;
+  --t-tundra: #5a7a9a;
+  --t-desert: #9a7a3a;
+  --t-fog: #1a2030;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  min-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ── SCREENS ── */
+.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+.screen.hidden { display: none; }
+
+/* ── SETUP SCREEN ── */
+#setupScreen {
+  background: var(--bg);
+  flex-direction: column;
+  gap: 0;
+}
+.setup-hex-bg {
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='70'%3E%3Cpolygon points='30,2 58,17 58,53 30,68 2,53 2,17' fill='none' stroke='%23ffffff06' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 60px 70px;
+  animation: hexdrift 60s linear infinite;
+}
+@keyframes hexdrift { to { background-position: 120px 140px; } }
+
+.setup-content { position: relative; z-index: 2; text-align: center; padding: 40px 24px; }
+.setup-eyebrow {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.3em;
+  color: var(--green2); text-transform: uppercase; margin-bottom: 16px;
+  animation: fadeup 0.5s ease both;
+}
+.setup-title {
+  font-family: 'Cinzel', serif; font-size: clamp(32px, 6vw, 56px);
+  font-weight: 700; color: #f0e6d0; line-height: 1.1; margin-bottom: 8px;
+  animation: fadeup 0.5s 0.1s ease both;
+}
+.setup-sub {
+  font-size: 16px; font-style: italic; color: var(--text2); margin-bottom: 48px;
+  animation: fadeup 0.5s 0.2s ease both;
+}
+.setup-phases { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; animation: fadeup 0.5s 0.3s ease both; }
+.phase-card {
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 14px 20px; display: flex; align-items: center; gap: 14px;
+  max-width: 400px; margin: 0 auto; width: 100%;
+}
+.phase-num { font-family: 'Cinzel', serif; font-size: 11px; color: var(--gold); min-width: 20px; }
+.phase-text { font-size: 14px; color: var(--text2); text-align: left; line-height: 1.4; }
+.phase-text strong { color: var(--text); font-weight: 600; }
+
+.start-btn {
+  font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.15em;
+  padding: 16px 48px; border-radius: 4px; cursor: pointer; border: none;
+  background: var(--green); color: #d4f0c4; text-transform: uppercase;
+  transition: all 0.2s; animation: fadeup 0.5s 0.4s ease both;
+}
+.start-btn:hover { background: #5a9a4a; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(74,122,58,0.35); }
+
+@keyframes fadeup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
+
+/* ── PLACEMENT SCREEN ── */
+#placementScreen { flex-direction: column; background: var(--bg); }
+.placement-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 14px 24px; text-align: center;
+  border-bottom: 0.5px solid var(--border);
+}
+.placement-banner.p1 { background: rgba(74,138,170,0.15); }
+.placement-banner.p2 { background: rgba(170,74,74,0.15); }
+.banner-title { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.15em; }
+.banner-sub { font-size: 13px; font-style: italic; color: var(--text2); margin-top: 2px; }
+
+/* ── GAME SCREEN ── */
+#gameScreen { flex-direction: column; background: var(--bg); overflow: hidden; }
+
+/* ── HUD ── */
+.hud {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  display: flex; align-items: stretch; height: 56px;
+  background: var(--bg2); border-bottom: 0.5px solid var(--border);
+}
+.hud-player {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; flex: 1;
+}
+.hud-player.p2 { justify-content: flex-end; }
+.player-dot { width: 8px; height: 8px; border-radius: 50%; }
+.p1-dot { background: var(--p1light); }
+.p2-dot { background: var(--p2light); }
+.player-name { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em; }
+.res-chips { display: flex; gap: 6px; }
+.res-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 12px;
+  border: 0.5px solid; display: flex; align-items: center; gap: 4px;
+}
+.res-gold { color: var(--gold); border-color: rgba(196,170,90,0.3); background: rgba(196,170,90,0.08); }
+.res-wood { color: #8ac87a; border-color: rgba(138,200,122,0.3); background: rgba(138,200,122,0.08); }
+.res-food { color: #c87a4a; border-color: rgba(200,122,74,0.3); background: rgba(200,122,74,0.08); }
+
+.hud-center {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 20px; border-left: 0.5px solid var(--border); border-right: 0.5px solid var(--border);
+  min-width: 160px;
+}
+.turn-label { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.2em; color: var(--text2); }
+.turn-player { font-family: 'Cinzel', serif; font-size: 12px; margin-top: 2px; }
+.actions-left { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* ── BOTTOM BAR ── */
+.bottom-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  background: var(--bg2); border-top: 0.5px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+}
+.bar-btn {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.1em;
+  padding: 8px 14px; border-radius: 4px; cursor: pointer; border: 0.5px solid var(--border2);
+  background: transparent; color: var(--text2); text-transform: uppercase;
+  transition: all 0.15s; white-space: nowrap;
+}
+.bar-btn:hover { background: var(--bg3); color: var(--text); }
+.bar-btn.active { background: var(--green); color: #d4f0c4; border-color: transparent; }
+.bar-btn.end-turn { margin-left: auto; background: var(--bg3); color: var(--gold); border-color: var(--gold2); }
+.bar-btn.end-turn:hover { background: rgba(196,170,90,0.15); }
+
+.info-panel {
+  flex: 1; font-size: 13px; font-style: italic; color: var(--text2); padding: 0 8px;
+}
+
+/* ── BUILD MENU ── */
+.build-menu {
+  position: fixed; bottom: 60px; left: 12px; z-index: 60;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 12px; min-width: 220px;
+  display: none;
+}
+.build-menu.open { display: block; }
+.build-title { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.2em; color: var(--text3); text-transform: uppercase; margin-bottom: 8px; }
+.build-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: 4px; cursor: pointer;
+  transition: background 0.1s; gap: 12px;
+}
+.build-item:hover { background: var(--bg3); }
+.build-item.disabled { opacity: 0.4; cursor: not-allowed; }
+.build-name { font-size: 13px; color: var(--text); }
+.build-cost { font-size: 11px; color: var(--text2); white-space: nowrap; }
+
+/* ── SPAWN MENU ── */
+.spawn-menu {
+  position: fixed; bottom: 60px; left: 140px; z-index: 60;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 12px; min-width: 220px;
+  display: none;
+}
+.spawn-menu.open { display: block; }
+
+/* ── CANVAS ── */
+#gameCanvas {
+  position: fixed; top: 56px; left: 0; right: 0; bottom: 52px;
+  cursor: default;
+}
+
+/* ── TOOLTIP ── */
+.tooltip {
+  position: fixed; z-index: 200; pointer-events: none;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 6px; padding: 10px 14px; font-size: 13px;
+  max-width: 200px; display: none;
+}
+.tooltip.visible { display: block; }
+.tt-title { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tt-row { color: var(--text2); font-size: 12px; margin-top: 2px; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,0.7); display: none;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 10px; padding: 32px; text-align: center;
+  max-width: 360px; width: 90%;
+  animation: scaleIn 0.2s ease;
+}
+@keyframes scaleIn { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-title { font-family: 'Cinzel', serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.modal-sub { font-size: 15px; font-style: italic; color: var(--text2); margin-bottom: 24px; }
+.modal-btn {
+  font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em;
+  padding: 12px 28px; border-radius: 4px; cursor: pointer; border: none;
+  text-transform: uppercase; transition: all 0.2s;
+  background: var(--green); color: #d4f0c4;
+}
+.modal-btn:hover { background: #5a9a4a; }
+
+/* ── FLOATING TEXT ── */
+.float-text {
+  position: fixed; pointer-events: none; z-index: 400;
+  font-family: 'Cinzel', serif; font-size: 14px; font-weight: 600;
+  animation: floatUp 1.2s ease forwards;
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+/* ── TURN FLASH ── */
+.turn-flash {
+  position: fixed; inset: 0; z-index: 250; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+}
+.turn-flash.show { animation: flashAnim 1.2s ease forwards; }
+@keyframes flashAnim {
+  0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; }
+}
+.turn-flash-inner {
+  font-family: 'Cinzel', serif; font-size: 28px; font-weight: 700;
+  padding: 20px 48px; border-radius: 6px; letter-spacing: 0.1em;
+  border: 1px solid;
+}
+.turn-flash-inner.p1 { background: rgba(74,138,170,0.2); border-color: var(--p1); color: var(--p1light); }
+.turn-flash-inner.p2 { background: rgba(170,74,74,0.2); border-color: var(--p2); color: var(--p2light); }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setupScreen" class="screen">
+  <div class="setup-hex-bg"></div>
+  <div class="setup-content">
+    <p class="setup-eyebrow">A game of conquest & cultivation</p>
+    <h1 class="setup-title">Conquest.io</h1>
+    <p class="setup-sub">Chess strategy meets frontier settlement</p>
+    <div class="setup-phases">
+      <div class="phase-card"><span class="phase-num">01</span><span class="phase-text"><strong>Explore</strong> — move units onto fog tiles to reveal terrain and claim gold</span></div>
+      <div class="phase-card"><span class="phase-num">02</span><span class="phase-text"><strong>Build</strong> — spend resources on roads, farms, barracks, and defenses</span></div>
+      <div class="phase-card"><span class="phase-num">03</span><span class="phase-text"><strong>Conquer</strong> — destroy your opponent's City Center to win</span></div>
+    </div>
+    <button class="start-btn" onclick="startGame()">Begin — Hot Seat</button>
+  </div>
+</div>
+
+<!-- PLACEMENT SCREEN (hidden, shown via JS) -->
+<div id="placementScreen" class="screen hidden">
+  <div class="placement-banner" id="placementBanner">
+    <div class="banner-title" id="placementTitle"></div>
+    <div class="banner-sub" id="placementSub"></div>
+  </div>
+  <canvas id="placementCanvas"></canvas>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen hidden">
+
+  <div class="hud">
+    <div class="hud-player p1" id="hud-p1">
+      <div class="player-dot p1-dot"></div>
+      <span class="player-name" style="color:var(--p1light)">Player 1</span>
+      <div class="res-chips">
+        <span class="res-chip res-gold" id="p1-gold">⬡ 0</span>
+        <span class="res-chip res-wood" id="p1-wood">⬡ 0</span>
+        <span class="res-chip res-food" id="p1-food">⬡ 0</span>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div class="turn-label">CURRENT TURN</div>
+      <div class="turn-player" id="hud-turn-player"></div>
+      <div class="actions-left" id="hud-actions"></div>
+    </div>
+    <div class="hud-player p2" id="hud-p2">
+      <div class="res-chips">
+        <span class="res-chip res-food" id="p2-food">⬡ 0</span>
+        <span class="res-chip res-wood" id="p2-wood">⬡ 0</span>
+        <span class="res-chip res-gold" id="p2-gold">⬡ 0</span>
+      </div>
+      <span class="player-name" style="color:var(--p2light)">Player 2</span>
+      <div class="player-dot p2-dot"></div>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="bottom-bar">
+    <button class="bar-btn" id="btn-move" onclick="setMode('move')">Move</button>
+    <button class="bar-btn" id="btn-build" onclick="toggleBuildMenu()">Build</button>
+    <button class="bar-btn" id="btn-spawn" onclick="toggleSpawnMenu()">Spawn Unit</button>
+    <span class="info-panel" id="info-panel">Select a unit or tile</span>
+    <button class="bar-btn end-turn" onclick="endTurn()">End Turn ↵</button>
+  </div>
+
+  <div class="build-menu" id="buildMenu">
+    <div class="build-title">Build Structure</div>
+    <div class="build-item" onclick="selectBuild('road')">
+      <span class="build-name">Road</span>
+      <span class="build-cost">2 wood · 1 gold</span>
+    </div>
+    <div class="build-item" onclick="selectBuild('farm')">
+      <span class="build-name">Farm</span>
+      <span class="build-cost">3 wood · 2 gold</span>
+    </div>
+    <div class="build-item" onclick="selectBuild('barracks')">
+      <span class="build-name">Barracks</span>
+      <span class="build-cost">4 wood · 3 gold</span>
+    </div>
+    <div class="build-item" onclick="selectBuild('barracks2')" id="build-barracks2">
+      <span class="build-name">Upgrade Barracks</span>
+      <span class="build-cost">3 wood · 4 gold</span>
+    </div>
+    <div class="build-item" onclick="selectBuild('barracks3')" id="build-barracks3">
+      <span class="build-name">Adv. Barracks</span>
+      <span class="build-cost">4 wood · 6 gold</span>
+    </div>
+  </div>
+
+  <div class="spawn-menu" id="spawnMenu">
+    <div class="build-title">Spawn Unit</div>
+    <div class="build-item" onclick="selectSpawn('pawn')">
+      <span class="build-name">Pawn</span>
+      <span class="build-cost">1 food · 1 gold</span>
+    </div>
+    <div class="build-item" id="spawn-spearman" onclick="selectSpawn('spearman')">
+      <span class="build-name">Spearman</span>
+      <span class="build-cost">2 food · 2 gold</span>
+    </div>
+    <div class="build-item" id="spawn-archer" onclick="selectSpawn('archer')">
+      <span class="build-name">Archer</span>
+      <span class="build-cost">2 food · 3 gold</span>
+    </div>
+    <div class="build-item" id="spawn-knight" onclick="selectSpawn('knight')">
+      <span class="build-name">Knight</span>
+      <span class="build-cost">3 food · 4 gold</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip">
+  <div class="tt-title" id="tt-title"></div>
+  <div id="tt-body"></div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-overlay" id="winModal">
+  <div class="modal">
+    <div class="modal-title" id="win-title"></div>
+    <div class="modal-sub" id="win-sub"></div>
+    <button class="modal-btn" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<!-- TURN FLASH -->
+<div class="turn-flash" id="turnFlash">
+  <div class="turn-flash-inner" id="turnFlashInner"></div>
+</div>
+
+<!-- GOLD REVEAL MODAL -->
+<div class="modal-overlay" id="goldModal">
+  <div class="modal">
+    <div class="modal-title" id="gold-title">Tile Revealed!</div>
+    <div class="modal-sub" id="gold-sub"></div>
+    <button class="modal-btn" onclick="closeGoldModal()">Claim</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// HEX GRID MATH
+// ═══════════════════════════════════════════════
+const HEX_SIZE = 38;
+const SQRT3 = Math.sqrt(3);
+
+function hexToPixel(q, r, cx, cy) {
+  const x = cx + HEX_SIZE * (SQRT3 * q + SQRT3/2 * r);
+  const y = cy + HEX_SIZE * (3/2 * r);
+  return { x, y };
+}
+
+function pixelToHex(px, py, cx, cy) {
+  const x = (px - cx) / HEX_SIZE;
+  const y = (py - cy) / HEX_SIZE;
+  const q = (SQRT3/3 * x - 1/3 * y);
+  const r = (2/3 * y);
+  return hexRound(q, r);
+}
+
+function hexRound(q, r) {
+  let s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s);
+  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return { q: rq, r: rr };
+}
+
+function hexDistance(a, b) {
+  return Math.max(Math.abs(a.q-b.q), Math.abs(a.r-b.r), Math.abs((-a.q-a.r)-(-b.q-b.r)));
+}
+
+function hexNeighbors(q, r) {
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+  return dirs.map(([dq,dr]) => ({q: q+dq, r: r+dr}));
+}
+
+function hexKey(q, r) { return `${q},${r}`; }
+
+function hexCorners(cx, cy, size) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const angle = Math.PI / 180 * (60 * i - 30);
+    pts.push({ x: cx + size * Math.cos(angle), y: cy + size * Math.sin(angle) });
+  }
+  return pts;
+}
+
+// ═══════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════
+const TERRAIN_TYPES = ['forest','plains','grassland','tundra','desert'];
+const TERRAIN_WEIGHTS = [20, 25, 25, 15, 15];
+const TERRAIN_COLORS = {
+  forest: '#2d5a27', plains: '#7a6a28', grassland: '#3a6a2a',
+  tundra: '#4a6a8a', desert: '#9a7a3a', fog: '#141c28'
+};
+const TERRAIN_LABELS = {
+  forest: 'Forest', plains: 'Plains', grassland: 'Grassland',
+  tundra: 'Tundra', desert: 'Desert', fog: '???'
+};
+
+const UNIT_DEFS = {
+  pawn:     { name: 'Pawn',     hp: 3, maxhp: 3, atk: 1, move: 2, range: 1, icon: '♟', cost: {food:1,gold:1}, tier: 0 },
+  spearman: { name: 'Spearman',hp: 4, maxhp: 4, atk: 2, move: 2, range: 1, icon: '⚔', cost: {food:2,gold:2}, tier: 1 },
+  archer:   { name: 'Archer',   hp: 3, maxhp: 3, atk: 2, move: 2, range: 2, icon: '🏹', cost: {food:2,gold:3}, tier: 1 },
+  knight:   { name: 'Knight',   hp: 5, maxhp: 5, atk: 3, move: 3, range: 1, icon: '♞', cost: {food:3,gold:4}, tier: 2 },
+};
+
+const BUILD_DEFS = {
+  road:     { name: 'Road',           cost: {wood:2,gold:1} },
+  farm:     { name: 'Farm',           cost: {wood:3,gold:2} },
+  barracks: { name: 'Barracks',       cost: {wood:4,gold:3} },
+  barracks2:{ name: 'Barracks Lv2',   cost: {wood:3,gold:4} },
+  barracks3:{ name: 'Barracks Lv3',   cost: {wood:4,gold:6} },
+};
+
+let G = {}; // global game state
+let canvas, ctx, placementCanvas, placementCtx;
+let cameraX, cameraY;
+let isDragging = false, dragStart = {x:0,y:0}, camStart = {x:0,y:0};
+let mode = 'move'; // move | build | spawn
+let selectedUnit = null;
+let selectedBuildType = null;
+let selectedSpawnType = null;
+let highlightedTiles = new Set();
+let pendingGoldReveal = null;
+
+const GRID_RADIUS = 7;
+
+function initGrid() {
+  const tiles = {};
+  for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+    for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
+      if (Math.abs(q + r) <= GRID_RADIUS) {
+        const terrain = weightedRandom(TERRAIN_TYPES, TERRAIN_WEIGHTS);
+        const gold = terrain === 'desert' ? 0 : Math.floor(Math.random() * 3) + 1;
+        tiles[hexKey(q,r)] = {
+          q, r, terrain,
+          revealed: [false, false], // per player
+          gold, goldClaimed: [false, false],
+          structure: null, // { type, owner }
+          hasDesertTreasure: terrain === 'desert' && Math.random() < 0.4,
+          desertTreasureRevealed: false,
+          desertTreasureAmount: Math.floor(Math.random()*4)+2,
+        };
+      }
+    }
+  }
+  return tiles;
+}
+
+function weightedRandom(items, weights) {
+  let total = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length-1];
+}
+
+function makePlayer(id, startQ, startR) {
+  return {
+    id,
+    resources: { gold: 5, wood: 3, food: 3 },
+    units: [],
+    cityCenter: null,
+    barracksLevel: 0,
+    unitIdCounter: 0,
+  };
+}
+
+function makeUnit(playerId, type, q, r) {
+  const def = UNIT_DEFS[type];
+  return {
+    id: G.players[playerId].unitIdCounter++,
+    owner: playerId,
+    type,
+    q, r,
+    hp: def.maxhp,
+    maxhp: def.maxhp,
+    moved: false,
+    attacked: false,
+  };
+}
+
+function startGame() {
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('placementScreen').classList.remove('hidden');
+
+  canvas = document.getElementById('placementCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  placementCtx = canvas.getContext('2d');
+
+  G = {
+    tiles: initGrid(),
+    players: [makePlayer(0, -5, 4), makePlayer(1, 5, -4)],
+    currentPlayer: 0,
+    actionsLeft: 3,
+    turn: 1,
+    phase: 'placement', // placement | game
+    placementStep: 0, // 0 = P1 placing city, 1 = P2 placing city
+  };
+
+  cameraX = canvas.width / 2;
+  cameraY = canvas.height / 2;
+
+  // Reveal starting edges for each player
+  revealStartingTiles(0);
+  revealStartingTiles(1);
+
+  setupPlacementInput();
+  renderPlacement();
+}
+
+function revealStartingTiles(pid) {
+  // Reveal the 3 rows nearest their edge
+  const tiles = Object.values(G.tiles);
+  tiles.forEach(t => {
+    const dist = pid === 0
+      ? (t.q + GRID_RADIUS + t.r + GRID_RADIUS) / 2  // bottom-left distance
+      : (GRID_RADIUS - t.q + GRID_RADIUS - t.r) / 2;
+    if (dist <= 3.5) {
+      t.revealed[pid] = true;
+    }
+  });
+}
+
+function canPlayerSeeTile(pid, key) {
+  const t = G.tiles[key];
+  if (!t) return false;
+  return t.revealed[pid];
+}
+
+// ═══════════════════════════════════════════════
+// PLACEMENT PHASE
+// ═══════════════════════════════════════════════
+function setupPlacementInput() {
+  const c = document.getElementById('placementCanvas');
+  c.addEventListener('click', onPlacementClick);
+  c.addEventListener('mousemove', onPlacementHover);
+  updatePlacementBanner();
+}
+
+let placementHover = null;
+
+function onPlacementHover(e) {
+  const hex = pixelToHex(e.clientX, e.clientY, cameraX, cameraY);
+  placementHover = hexKey(hex.q, hex.r);
+  renderPlacement();
+}
+
+function onPlacementClick(e) {
+  const hex = pixelToHex(e.clientX, e.clientY, cameraX, cameraY);
+  const key = hexKey(hex.q, hex.r);
+  const t = G.tiles[key];
+  const pid = G.placementStep;
+  if (!t || !t.revealed[pid]) return;
+  if (t.structure) return; // already occupied
+
+  // Place city center
+  t.structure = { type: 'city', owner: pid };
+  G.players[pid].cityCenter = { q: hex.q, r: hex.r };
+
+  // Place starting road on adjacent revealed tile (auto)
+  // And starting farm + pawn
+  const neighbors = hexNeighbors(hex.q, hex.r);
+  let roadPlaced = false, farmPlaced = false;
+  for (const n of neighbors) {
+    const nk = hexKey(n.q, n.r);
+    const nt = G.tiles[nk];
+    if (nt && nt.revealed[pid] && !nt.structure) {
+      if (!roadPlaced) { nt.structure = { type: 'road', owner: pid }; roadPlaced = true; }
+      else if (!farmPlaced) { nt.structure = { type: 'farm', owner: pid }; farmPlaced = true; break; }
+    }
+  }
+
+  // Place starting pawn on city tile (unit)
+  const pawn = makeUnit(pid, 'pawn', hex.q, hex.r);
+  G.players[pid].units.push(pawn);
+
+  G.placementStep++;
+
+  if (G.placementStep >= 2) {
+    // Both placed — transition to game
+    startMainGame();
+  } else {
+    updatePlacementBanner();
+    renderPlacement();
+  }
+}
+
+function updatePlacementBanner() {
+  const pid = G.placementStep;
+  const banner = document.getElementById('placementBanner');
+  banner.className = 'placement-banner ' + (pid === 0 ? 'p1' : 'p2');
+  document.getElementById('placementTitle').textContent = `Player ${pid+1} — Place Your City Center`;
+  document.getElementById('placementSub').textContent = 'Click a revealed tile to place. A road and farm will auto-connect.';
+}
+
+function renderPlacement() {
+  const c = document.getElementById('placementCanvas');
+  const ctx = placementCtx;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, c.width, c.height);
+  const pid = G.placementStep < 2 ? G.placementStep : 1;
+  drawHexGrid(ctx, cameraX, cameraY, pid, true);
+}
+
+// ═══════════════════════════════════════════════
+// MAIN GAME
+// ═══════════════════════════════════════════════
+function startMainGame() {
+  document.getElementById('placementScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+
+  canvas = document.getElementById('gameCanvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - 56 - 52;
+  ctx = canvas.getContext('2d');
+  cameraX = canvas.width / 2;
+  cameraY = canvas.height / 2;
+
+  G.phase = 'game';
+  G.currentPlayer = 0;
+  G.actionsLeft = 3;
+  G.turn = 1;
+
+  setupGameInput();
+  updateHUD();
+  renderGame();
+  flashTurn();
+}
+
+function setupGameInput() {
+  canvas.addEventListener('click', onGameClick);
+  canvas.addEventListener('mousemove', onGameMouseMove);
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('mouseleave', onMouseUp);
+  canvas.addEventListener('wheel', onWheel);
+  window.addEventListener('resize', onResize);
+}
+
+let lastHover = null;
+function onGameMouseMove(e) {
+  if (isDragging) {
+    cameraX = camStart.x + (e.clientX - dragStart.x);
+    cameraY = camStart.y + (e.clientY - dragStart.y);
+    renderGame(); return;
+  }
+  const hex = pixelToHex(e.clientX, e.clientY - 56, cameraX, cameraY);
+  const key = hexKey(hex.q, hex.r);
+  if (key !== lastHover) { lastHover = key; showTooltip(e, key); renderGame(); }
+}
+
+function onMouseDown(e) {
+  if (e.button === 2 || e.button === 1) {
+    isDragging = true;
+    dragStart = {x: e.clientX, y: e.clientY};
+    camStart = {x: cameraX, y: cameraY};
+  }
+}
+function onMouseUp() { isDragging = false; }
+function onWheel(e) {
+  // pan with scroll
+  cameraX -= e.deltaX * 0.5;
+  cameraY -= e.deltaY * 0.5;
+  renderGame();
+}
+
+function onResize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - 56 - 52;
+  renderGame();
+}
+
+function onGameClick(e) {
+  if (isDragging) return;
+  const hex = pixelToHex(e.clientX, e.clientY - 56, cameraX, cameraY);
+  const key = hexKey(hex.q, hex.r);
+  const t = G.tiles[key];
+  if (!t) return;
+
+  const pid = G.currentPlayer;
+
+  // Close menus on any canvas click
+  document.getElementById('buildMenu').classList.remove('open');
+  document.getElementById('spawnMenu').classList.remove('open');
+
+  if (mode === 'move') {
+    // Check if clicking a unit
+    const unit = getUnitAt(hex.q, hex.r);
+    if (unit && unit.owner === pid && !unit.moved) {
+      selectedUnit = unit;
+      highlightedTiles = getMoveTiles(unit);
+      setInfo(`Selected ${UNIT_DEFS[unit.type].name} — click a highlighted tile to move or attack`);
+      renderGame(); return;
+    }
+
+    if (selectedUnit) {
+      // Try move/attack
+      if (highlightedTiles.has(key)) {
+        const target = getUnitAt(hex.q, hex.r);
+        if (target && target.owner !== pid) {
+          doAttack(selectedUnit, target);
+        } else if (!target) {
+          doMove(selectedUnit, hex.q, hex.r, t);
+        }
+        selectedUnit = null;
+        highlightedTiles = new Set();
+        renderGame();
+      } else {
+        selectedUnit = null; highlightedTiles = new Set();
+        renderGame();
+      }
+      return;
+    }
+  }
+
+  if (mode === 'build' && selectedBuildType) {
+    doBuild(hex.q, hex.r, selectedBuildType);
+    selectedBuildType = null;
+    setMode('move');
+    return;
+  }
+
+  if (mode === 'spawn' && selectedSpawnType) {
+    doSpawn(hex.q, hex.r, selectedSpawnType);
+    selectedSpawnType = null;
+    setMode('move');
+    return;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// GAME ACTIONS
+// ═══════════════════════════════════════════════
+function getUnitAt(q, r) {
+  for (const p of G.players) {
+    for (const u of p.units) {
+      if (u.q === q && u.r === r) return u;
+    }
+  }
+  return null;
+}
+
+function getMoveTiles(unit) {
+  const tiles = new Set();
+  const def = UNIT_DEFS[unit.type];
+  const pid = unit.owner;
+
+  // BFS for movement
+  const visited = new Map();
+  visited.set(hexKey(unit.q, unit.r), 0);
+  const queue = [{q: unit.q, r: unit.r, steps: 0}];
+
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const n of hexNeighbors(cur.q, cur.r)) {
+      const nk = hexKey(n.q, n.r);
+      const nt = G.tiles[nk];
+      if (!nt) continue;
+      if (!nt.revealed[pid] && !nt.revealed[1-pid]) {
+        // Can move into fog (it will reveal)
+      }
+      const occupied = getUnitAt(n.q, n.r);
+      if (occupied && occupied.owner === pid) continue; // can't pass own units
+
+      let cost = 1;
+      // Road bonus: travel whole road network for 1 action cost total (simplified: roads cost 0.1)
+      if (nt.structure && nt.structure.type === 'road' && nt.structure.owner === pid) cost = 0.1;
+
+      const newSteps = cur.steps + cost;
+      if (newSteps > def.move) continue;
+      if (!visited.has(nk) || visited.get(nk) > newSteps) {
+        visited.set(nk, newSteps);
+        tiles.add(nk);
+        queue.push({q: n.q, r: n.r, steps: newSteps});
+      }
+    }
+  }
+
+  // Archer range tiles (for attack only, revealed only)
+  if (def.range > 1) {
+    for (const [key, t] of Object.entries(G.tiles)) {
+      if (!t.revealed[pid]) continue;
+      const dist = hexDistance({q:unit.q,r:unit.r}, {q:t.q,r:t.r});
+      if (dist <= def.range) tiles.add(key);
+    }
+  }
+
+  return tiles;
+}
+
+function doMove(unit, q, r, tile) {
+  if (G.actionsLeft <= 0) { setInfo('No actions left! End your turn.'); return; }
+  unit.q = q; unit.r = r;
+  unit.moved = true;
+  G.actionsLeft--;
+
+  // Reveal tile
+  const pid = unit.owner;
+  if (!tile.revealed[pid]) {
+    tile.revealed[pid] = true;
+    // Also reveal neighbors partially
+    hexNeighbors(q,r).forEach(n => {
+      const nt = G.tiles[hexKey(n.q,n.r)];
+      if (nt) nt.revealed[pid] = true;
+    });
+
+    // First time reveal = gold reward
+    if (!tile.goldClaimed[pid] && tile.gold > 0) {
+      G.players[pid].resources.gold += tile.gold;
+      tile.goldClaimed[pid] = true;
+      floatText(`+${tile.gold} gold`, hexToPixel(q, r, cameraX, cameraY), '#c4aa5a');
+    }
+  }
+
+  // Desert damage
+  if (tile.terrain === 'desert') {
+    // Check if unit was already here last turn (simplified: track with flag)
+    if (unit.desertTurns > 0) {
+      const dmg = 1;
+      unit.hp = Math.max(0, unit.hp - dmg);
+      floatText(`-${dmg} HP`, hexToPixel(q, r, cameraX, cameraY), '#c87a7a');
+      if (unit.hp <= 0) removeUnit(unit);
+
+      // Reveal desert treasure
+      if (!tile.desertTreasureRevealed) {
+        tile.desertTreasureRevealed = true;
+        if (tile.hasDesertTreasure) {
+          G.players[pid].resources.gold += tile.desertTreasureAmount;
+          floatText(`Treasure! +${tile.desertTreasureAmount}`, hexToPixel(q, r, cameraX, cameraY), '#c4aa5a');
+        }
+      }
+    }
+    unit.desertTurns = (unit.desertTurns || 0) + 1;
+  } else {
+    unit.desertTurns = 0;
+  }
+
+  updateHUD();
+  renderGame();
+}
+
+function doAttack(attacker, defender) {
+  if (G.actionsLeft <= 0) { setInfo('No actions left! End your turn.'); return; }
+
+  // Spearman bonus vs Knight
+  let atk = UNIT_DEFS[attacker.type].atk;
+  if (attacker.type === 'spearman' && defender.type === 'knight') atk += 1;
+
+  // Tundra defense bonus
+  const defTile = G.tiles[hexKey(defender.q, defender.r)];
+  let def = 0;
+  if (defTile && defTile.terrain === 'tundra') def = 1;
+
+  const dmg = Math.max(1, atk - def);
+  defender.hp -= dmg;
+
+  floatText(`-${dmg}`, hexToPixel(defender.q, defender.r, cameraX, cameraY), '#c87a7a');
+
+  attacker.moved = true;
+  attacker.attacked = true;
+  G.actionsLeft--;
+
+  if (defender.hp <= 0) {
+    removeUnit(defender);
+    // Check if city center was on that tile
+    checkCityCenterCapture(defender.owner, defender.q, defender.r);
+  }
+
+  // Slight counter-damage (simplified combat)
+  if (defender.hp > 0 && UNIT_DEFS[defender.type].range >= hexDistance(
+    {q:attacker.q,r:attacker.r}, {q:defender.q,r:defender.r}
+  )) {
+    const counterDmg = Math.max(0, Math.floor(UNIT_DEFS[defender.type].atk / 2));
+    if (counterDmg > 0) {
+      attacker.hp -= counterDmg;
+      floatText(`-${counterDmg}`, hexToPixel(attacker.q, attacker.r, cameraX, cameraY), '#c87a7a');
+      if (attacker.hp <= 0) removeUnit(attacker);
+    }
+  }
+
+  updateHUD();
+  renderGame();
+}
+
+function checkCityCenterCapture(pid, q, r) {
+  const cc = G.players[pid].cityCenter;
+  if (cc && cc.q === q && cc.r === r) {
+    // But city center is a structure, not a unit — check for structure attack
+  }
+}
+
+function removeUnit(unit) {
+  const p = G.players[unit.owner];
+  p.units = p.units.filter(u => u.id !== unit.id || u.owner !== unit.owner);
+}
+
+function doBuild(q, r, buildType) {
+  if (G.actionsLeft <= 0) { setInfo('No actions left!'); return; }
+  const pid = G.currentPlayer;
+  const tile = G.tiles[hexKey(q,r)];
+  if (!tile || !tile.revealed[pid]) { setInfo('Can only build on revealed tiles'); return; }
+  if (tile.structure && buildType !== 'barracks2' && buildType !== 'barracks3') { setInfo('Tile already has a structure'); return; }
+
+  const def = BUILD_DEFS[buildType];
+  const p = G.players[pid];
+
+  // Check barracks upgrade preconditions
+  if (buildType === 'barracks2') {
+    if (!tile.structure || tile.structure.type !== 'barracks' || tile.structure.owner !== pid) { setInfo('Need a Barracks here to upgrade'); return; }
+    if (p.barracksLevel < 1) p.barracksLevel = 1;
+  }
+  if (buildType === 'barracks3') {
+    if (!tile.structure || tile.structure.type !== 'barracks2' || tile.structure.owner !== pid) { setInfo('Need Level 2 Barracks here'); return; }
+    if (p.barracksLevel < 2) p.barracksLevel = 2;
+  }
+
+  // Check cost
+  for (const [res, amt] of Object.entries(def.cost)) {
+    if ((p.resources[res] || 0) < amt) { setInfo(`Not enough ${res}`); return; }
+  }
+  for (const [res, amt] of Object.entries(def.cost)) {
+    p.resources[res] -= amt;
+  }
+
+  if (buildType === 'barracks2') {
+    tile.structure = { type: 'barracks2', owner: pid };
+    p.barracksLevel = Math.max(p.barracksLevel, 1);
+  } else if (buildType === 'barracks3') {
+    tile.structure = { type: 'barracks3', owner: pid };
+    p.barracksLevel = Math.max(p.barracksLevel, 2);
+  } else {
+    tile.structure = { type: buildType, owner: pid };
+    if (buildType === 'barracks') p.barracksLevel = Math.max(p.barracksLevel, 0);
+  }
+
+  G.actionsLeft--;
+  floatText(`${def.name} built`, hexToPixel(q,r,cameraX,cameraY), '#8ac87a');
+  updateHUD();
+  renderGame();
+}
+
+function doSpawn(q, r, unitType) {
+  if (G.actionsLeft <= 0) { setInfo('No actions left!'); return; }
+  const pid = G.currentPlayer;
+  const tile = G.tiles[hexKey(q,r)];
+  if (!tile || !tile.revealed[pid]) { setInfo('Can only spawn on revealed tiles'); return; }
+  if (getUnitAt(q,r)) { setInfo('Tile is occupied'); return; }
+
+  const isCity = tile.structure && tile.structure.type === 'city' && tile.structure.owner === pid;
+  const isBarracks = tile.structure && tile.structure.type.startsWith('barracks') && tile.structure.owner === pid;
+  if (!isCity && !isBarracks) { setInfo('Spawn at your City Center or Barracks'); return; }
+
+  const def = UNIT_DEFS[unitType];
+  const p = G.players[pid];
+  const barracksNeeded = { pawn:0, spearman:1, archer:1, knight:2 };
+  if (p.barracksLevel < barracksNeeded[unitType]) { setInfo(`Need higher Barracks level for ${def.name}`); return; }
+
+  for (const [res, amt] of Object.entries(def.cost)) {
+    if ((p.resources[res]||0) < amt) { setInfo(`Not enough ${res}`); return; }
+  }
+  for (const [res, amt] of Object.entries(def.cost)) {
+    p.resources[res] -= amt;
+  }
+
+  const unit = makeUnit(pid, unitType, q, r);
+  unit.moved = true; // can't move turn spawned
+  p.units.push(unit);
+  G.actionsLeft--;
+  floatText(`${def.name} spawned`, hexToPixel(q,r,cameraX,cameraY), '#7ac4de');
+  updateHUD();
+  renderGame();
+}
+
+// ═══════════════════════════════════════════════
+// TURN MANAGEMENT
+// ═══════════════════════════════════════════════
+function endTurn() {
+  const pid = G.currentPlayer;
+  const p = G.players[pid];
+
+  // Collect resources from revealed tiles
+  Object.values(G.tiles).forEach(t => {
+    if (!t.revealed[pid] || !t.structure) return;
+    // Only collect from OWN structures on OWN tiles
+    if (t.structure.owner !== pid) return;
+    if (t.terrain === 'forest') p.resources.wood = (p.resources.wood||0) + 1;
+    if (t.terrain === 'plains' || t.terrain === 'grassland') p.resources.food = (p.resources.food||0) + 1;
+  });
+
+  // Also collect terrain yield from ANY revealed tile (no structure needed for basic yield)
+  Object.values(G.tiles).forEach(t => {
+    if (!t.revealed[pid] || t.structure) return;
+    // Units on tiles generate yield
+    const u = G.players[pid].units.find(u => u.q === t.q && u.r === t.r);
+    if (!u) return;
+    if (t.terrain === 'forest') p.resources.wood = (p.resources.wood||0) + 1;
+    if (t.terrain === 'plains' || t.terrain === 'grassland') p.resources.food = (p.resources.food||0) + 1;
+  });
+
+  // Gold from farms (die roll × farm count)
+  const farmCount = Object.values(G.tiles).filter(t => t.structure && t.structure.type === 'farm' && t.structure.owner === pid).length;
+  if (farmCount > 0) {
+    const roll = Math.floor(Math.random() * 6) + 1;
+    const goldGain = roll * farmCount;
+    p.resources.gold = (p.resources.gold||0) + goldGain;
+    floatText(`+${goldGain} gold (${roll}×${farmCount})`, {x: pid===0?120:window.innerWidth-120, y:100}, '#c4aa5a');
+  }
+
+  // Reset units
+  G.players[pid].units.forEach(u => { u.moved = false; u.attacked = false; });
+
+  // Switch player
+  G.currentPlayer = 1 - G.currentPlayer;
+  G.actionsLeft = 3;
+  G.turn++;
+
+  updateHUD();
+  renderGame();
+  flashTurn();
+  setInfo('Your turn — select a unit or build');
+}
+
+function flashTurn() {
+  const pid = G.currentPlayer;
+  const el = document.getElementById('turnFlash');
+  const inner = document.getElementById('turnFlashInner');
+  inner.textContent = `Player ${pid+1}'s Turn`;
+  inner.className = 'turn-flash-inner ' + (pid===0?'p1':'p2');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+// ═══════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════
+function drawHexGrid(ctx, cx, cy, viewerPid, isPlacement) {
+  const tiles = Object.values(G.tiles);
+
+  tiles.forEach(t => {
+    const p = hexToPixel(t.q, t.r, cx, cy);
+    const visible = t.revealed[viewerPid];
+    const corners = hexCorners(p.x, p.y, HEX_SIZE - 1.5);
+
+    ctx.beginPath();
+    corners.forEach((c, i) => i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y));
+    ctx.closePath();
+
+    // Fill
+    if (!visible) {
+      ctx.fillStyle = TERRAIN_COLORS.fog;
+    } else {
+      ctx.fillStyle = TERRAIN_COLORS[t.terrain];
+    }
+    ctx.fill();
+
+    // Highlight for placement
+    if (isPlacement && visible && !t.structure) {
+      const pid = G.placementStep;
+      if (hexKey(t.q, t.r) === placementHover) {
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fill();
+      }
+    }
+
+    // Highlight for move
+    if (!isPlacement && highlightedTiles.has(hexKey(t.q, t.r))) {
+      ctx.fillStyle = 'rgba(122,196,222,0.18)';
+      ctx.fill();
+    }
+
+    // Border
+    ctx.strokeStyle = visible ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+
+    if (!visible) return;
+
+    // Terrain label
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = '9px Cinzel, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(t.terrain.slice(0,3).toUpperCase(), p.x, p.y + HEX_SIZE - 6);
+
+    // Desert treasure icon
+    if (t.terrain === 'desert' && !t.desertTreasureRevealed) {
+      ctx.font = '13px serif';
+      ctx.fillText('?', p.x, p.y + 6);
+    } else if (t.terrain === 'desert' && t.desertTreasureRevealed && t.hasDesertTreasure) {
+      ctx.font = '13px serif';
+      ctx.fillText('★', p.x, p.y + 6);
+    }
+
+    // Structure
+    if (t.structure) {
+      const sc = t.structure.owner === 0 ? '#7ac4de' : '#de7a7a';
+      const icons = { city: '⬡', road: '—', farm: '⬟', barracks: '▲', barracks2: '▲▲', barracks3: '▲▲▲' };
+      ctx.fillStyle = sc;
+      ctx.font = t.structure.type.startsWith('barracks') ? '10px Cinzel, serif' : '14px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[t.structure.type] || '■', p.x, p.y - 4);
+    }
+  });
+
+  // Draw all visible units
+  G.players.forEach((player, pid) => {
+    player.units.forEach(unit => {
+      const t = G.tiles[hexKey(unit.q, unit.r)];
+      if (!t || !t.revealed[viewerPid]) return;
+      const p = hexToPixel(unit.q, unit.r, cx, cy);
+      const def = UNIT_DEFS[unit.type];
+      const isSelected = selectedUnit && selectedUnit.id === unit.id && selectedUnit.owner === unit.owner;
+
+      // Unit circle
+      const col = pid === 0 ? '#4a8aaa' : '#aa4a4a';
+      const colLight = pid === 0 ? '#7ac4de' : '#de7a7a';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + 4, 13, 0, Math.PI * 2);
+      ctx.fillStyle = isSelected ? colLight : col;
+      ctx.fill();
+      ctx.strokeStyle = isSelected ? '#fff' : colLight;
+      ctx.lineWidth = isSelected ? 2 : 0.5;
+      ctx.stroke();
+
+      // Unit icon
+      ctx.font = '12px serif';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.icon, p.x, p.y + 5);
+
+      // HP bar
+      const barW = 26, barH = 4;
+      const hpPct = unit.hp / unit.maxhp;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(p.x - barW/2, p.y + 20, barW, barH);
+      ctx.fillStyle = hpPct > 0.5 ? '#4a9a4a' : hpPct > 0.25 ? '#9a8a2a' : '#9a3a3a';
+      ctx.fillRect(p.x - barW/2, p.y + 20, barW * hpPct, barH);
+
+      // Moved indicator
+      if (unit.moved) {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 4, 13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  });
+
+  // City center capture indicator (attack structures)
+  G.players.forEach((player, pid) => {
+    const cc = player.cityCenter;
+    if (!cc) return;
+    const t = G.tiles[hexKey(cc.q, cc.r)];
+    if (!t || !t.revealed[viewerPid]) return;
+    // city center is already drawn as structure
+  });
+}
+
+function renderGame() {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawHexGrid(ctx, cameraX, cameraY, G.currentPlayer, false);
+}
+
+// ═══════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════
+function updateHUD() {
+  const p0 = G.players[0], p1 = G.players[1];
+  document.getElementById('p1-gold').textContent = `⬡ ${p0.resources.gold||0}`;
+  document.getElementById('p1-wood').textContent = `⬡ ${p0.resources.wood||0}`;
+  document.getElementById('p1-food').textContent = `⬡ ${p0.resources.food||0}`;
+  document.getElementById('p2-gold').textContent = `⬡ ${p1.resources.gold||0}`;
+  document.getElementById('p2-wood').textContent = `⬡ ${p1.resources.wood||0}`;
+  document.getElementById('p2-food').textContent = `⬡ ${p1.resources.food||0}`;
+
+  const pid = G.currentPlayer;
+  const tp = document.getElementById('hud-turn-player');
+  tp.textContent = `Player ${pid+1}`;
+  tp.style.color = pid === 0 ? 'var(--p1light)' : 'var(--p2light)';
+  document.getElementById('hud-actions').textContent = `${G.actionsLeft} action${G.actionsLeft!==1?'s':''} left`;
+
+  // Update spawn menu availability
+  const p = G.players[pid];
+  ['spearman','archer'].forEach(u => {
+    document.getElementById(`spawn-${u}`).classList.toggle('disabled', p.barracksLevel < 1);
+  });
+  document.getElementById('spawn-knight').classList.toggle('disabled', p.barracksLevel < 2);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-move').classList.toggle('active', m==='move');
+  document.getElementById('btn-build').classList.toggle('active', m==='build');
+  document.getElementById('btn-spawn').classList.toggle('active', m==='spawn');
+  if (m !== 'build') selectedBuildType = null;
+  if (m !== 'spawn') selectedSpawnType = null;
+  if (m !== 'move') { selectedUnit = null; highlightedTiles = new Set(); }
+}
+
+function toggleBuildMenu() {
+  const m = document.getElementById('buildMenu');
+  const s = document.getElementById('spawnMenu');
+  s.classList.remove('open');
+  m.classList.toggle('open');
+  if (m.classList.contains('open')) { setMode('build'); setInfo('Select a structure to build, then click a tile'); }
+  else setMode('move');
+}
+
+function toggleSpawnMenu() {
+  const m = document.getElementById('buildMenu');
+  const s = document.getElementById('spawnMenu');
+  m.classList.remove('open');
+  s.classList.toggle('open');
+  if (s.classList.contains('open')) { setMode('spawn'); setInfo('Select a unit to spawn, then click your City or Barracks'); }
+  else setMode('move');
+}
+
+function selectBuild(type) {
+  selectedBuildType = type;
+  document.getElementById('buildMenu').classList.remove('open');
+  setInfo(`Click a revealed tile to build ${BUILD_DEFS[type].name}`);
+}
+
+function selectSpawn(type) {
+  const pid = G.currentPlayer;
+  const p = G.players[pid];
+  const barracksNeeded = { pawn:0, spearman:1, archer:1, knight:2 };
+  if (p.barracksLevel < barracksNeeded[type]) { setInfo(`Need higher Barracks level`); return; }
+  selectedSpawnType = type;
+  document.getElementById('spawnMenu').classList.remove('open');
+  setInfo(`Click your City Center or Barracks to spawn ${UNIT_DEFS[type].name}`);
+}
+
+function setInfo(msg) {
+  document.getElementById('info-panel').textContent = msg;
+}
+
+function showTooltip(e, key) {
+  const t = G.tiles[key];
+  const tt = document.getElementById('tooltip');
+  if (!t) { tt.classList.remove('visible'); return; }
+
+  const pid = G.currentPlayer;
+  if (!t.revealed[pid]) {
+    document.getElementById('tt-title').textContent = 'Fog of War';
+    document.getElementById('tt-body').innerHTML = '<div class="tt-row">Move a unit here to reveal</div>';
+  } else {
+    document.getElementById('tt-title').textContent = TERRAIN_LABELS[t.terrain];
+    let body = '';
+    if (t.terrain === 'forest') body += '<div class="tt-row">Yields: 1 Wood/turn</div>';
+    if (t.terrain === 'plains' || t.terrain === 'grassland') body += '<div class="tt-row">Yields: 1 Food/turn</div>';
+    if (t.terrain === 'tundra') body += '<div class="tt-row">+1 Defense bonus</div>';
+    if (t.terrain === 'desert') body += '<div class="tt-row">Damages units each turn</div>';
+    if (t.structure) body += `<div class="tt-row">Structure: ${t.structure.type}</div>`;
+    const unit = getUnitAt(t.q, t.r);
+    if (unit) {
+      const def = UNIT_DEFS[unit.type];
+      body += `<div class="tt-row">${def.name} (P${unit.owner+1}) — HP ${unit.hp}/${unit.maxhp}</div>`;
+    }
+    document.getElementById('tt-body').innerHTML = body;
+  }
+
+  tt.style.left = (e.clientX + 12) + 'px';
+  tt.style.top = (e.clientY - 10) + 'px';
+  tt.classList.add('visible');
+}
+
+function floatText(text, pos, color) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.style.color = color;
+  el.style.left = (pos.x + (canvas ? 0 : 0)) + 'px';
+  el.style.top = (pos.y + 56) + 'px';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+function closeGoldModal() {
+  document.getElementById('goldModal').classList.remove('open');
+}
+
+// Right-click to deselect / cancel
+document.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  selectedUnit = null; highlightedTiles = new Set();
+  selectedBuildType = null; selectedSpawnType = null;
+  document.getElementById('buildMenu').classList.remove('open');
+  document.getElementById('spawnMenu').classList.remove('open');
+  setMode('move');
+  renderGame();
+});
+
+// Hide tooltip when not over canvas
+document.addEventListener('mousemove', e => {
+  const tt = document.getElementById('tooltip');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+    tt.classList.remove('visible');
+  }
+});
+</script>
+</body>
+</html>
