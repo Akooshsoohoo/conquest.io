@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realm & Resource</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:     #0a0f16;
+  --bg2:    #111820;
+  --bg3:    #18232e;
+  --border: rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.14);
+  --text:   #e8dcc8;
+  --text2:  #8a7c6a;
+  --text3:  #4a4035;
+  --gold:   #c4aa5a;
+  --gold2:  #7a6a35;
+  --green:  #3a6a2a;
+  --green2: #6ab84a;
+  --p1:     #4a8aaa;
+  --p1l:    #7ac4de;
+  --p2:     #aa4a4a;
+  --p2l:    #de7a7a;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  overflow: hidden;
+  height: 100vh;
+  user-select: none;
+}
+
+/* ── Screens ── */
+.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 10; }
+.screen.hidden { display: none !important; }
+
+/* ── Lobby ── */
+#lobby-screen {
+  flex-direction: column;
+  background: var(--bg);
+}
+.lobby-bg {
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='70'%3E%3Cpolygon points='30,2 58,17 58,53 30,68 2,53 2,17' fill='none' stroke='%23ffffff05' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 60px 70px;
+  animation: hexdrift 60s linear infinite;
+}
+@keyframes hexdrift { to { background-position: 120px 140px; } }
+.lobby-content { position: relative; z-index: 2; text-align: center; padding: 40px 24px; width: 100%; max-width: 440px; }
+.lobby-eyebrow { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.3em; color: var(--green2); text-transform: uppercase; margin-bottom: 14px; }
+.lobby-title { font-family: 'Cinzel', serif; font-size: clamp(28px,6vw,52px); font-weight: 700; color: #f0e6d0; line-height: 1.1; margin-bottom: 6px; }
+.lobby-sub { font-size: 15px; font-style: italic; color: var(--text2); margin-bottom: 36px; }
+.lobby-section { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+.lobby-label { font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.2em; color: var(--text2); text-transform: uppercase; margin-bottom: 10px; }
+.lobby-input {
+  width: 100%; background: var(--bg); border: 0.5px solid var(--border2);
+  border-radius: 4px; padding: 10px 14px;
+  font-family: 'Cinzel', serif; font-size: 14px; letter-spacing: 0.1em;
+  color: var(--text); outline: none; margin-bottom: 10px;
+  transition: border-color 0.2s;
+}
+.lobby-input:focus { border-color: var(--gold2); }
+.lobby-input::placeholder { color: var(--text3); }
+.lobby-btn {
+  width: 100%; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.14em;
+  padding: 12px; border-radius: 4px; cursor: pointer; border: none;
+  text-transform: uppercase; transition: all 0.18s;
+}
+.lobby-btn.primary { background: var(--green); color: #d4f0c4; }
+.lobby-btn.primary:hover { background: #4a8a3a; }
+.lobby-btn.secondary { background: transparent; color: var(--gold); border: 0.5px solid var(--gold2); }
+.lobby-btn.secondary:hover { background: rgba(196,170,90,0.1); }
+.server-row { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.server-label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+
+/* ── Waiting ── */
+#waiting-screen { flex-direction: column; background: var(--bg); }
+.waiting-box { text-align: center; padding: 40px; }
+.waiting-title { font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; color: #f0e6d0; margin-bottom: 12px; }
+.waiting-code { font-family: 'Cinzel', serif; font-size: 36px; font-weight: 700; color: var(--gold); letter-spacing: 0.3em; margin: 20px 0; }
+#waiting-msg { font-size: 15px; font-style: italic; color: var(--text2); }
+
+/* ── Game screen layout ── */
+#game-screen { flex-direction: column; background: transparent; z-index: 1; }
+
+/* ── HUD ── */
+.hud {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+  height: 56px; display: flex; align-items: stretch;
+  background: var(--bg2); border-bottom: 0.5px solid var(--border);
+}
+.hud-player {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 14px; flex: 1;
+}
+.hud-player.right { justify-content: flex-end; }
+.player-badge {
+  font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.08em;
+  padding: 3px 10px; border-radius: 3px;
+}
+.p1-badge { background: rgba(74,138,170,0.2); color: var(--p1l); border: 0.5px solid rgba(74,138,170,0.4); }
+.p2-badge { background: rgba(170,74,74,0.2); color: var(--p2l); border: 0.5px solid rgba(170,74,74,0.4); }
+.res-group { display: flex; gap: 6px; }
+.res-chip {
+  font-size: 12px; padding: 3px 8px; border-radius: 20px;
+  display: flex; align-items: center; gap: 3px; border: 0.5px solid;
+}
+.res-chip.gold { color: var(--gold);  border-color: rgba(196,170,90,0.3);  background: rgba(196,170,90,0.07);  }
+.res-chip.wood { color: #8ac87a; border-color: rgba(138,200,122,0.3); background: rgba(138,200,122,0.07); }
+.res-chip.food { color: #c87a4a; border-color: rgba(200,122,74,0.3);  background: rgba(200,122,74,0.07);  }
+.res-chip .label { font-size: 9px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.05em; }
+.hud-center {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 18px; min-width: 180px;
+  border-left: 0.5px solid var(--border); border-right: 0.5px solid var(--border);
+}
+.hud-turn {
+  font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em;
+  padding: 4px 12px; border-radius: 20px;
+}
+.hud-turn.my-turn  { color: var(--green2); background: rgba(58,106,42,0.2); border: 0.5px solid rgba(58,106,42,0.4); }
+.hud-turn.opp-turn { color: var(--text2); }
+
+/* ── Canvas ── */
+#game-canvas {
+  position: fixed; top: 56px; left: 0; right: 0;
+  bottom: 52px; cursor: default; display: block;
+}
+
+/* ── Bottom bar ── */
+.bottom-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+  height: 52px; display: flex; align-items: center; gap: 6px;
+  padding: 0 10px;
+  background: var(--bg2); border-top: 0.5px solid var(--border);
+}
+.bar-btn {
+  font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.12em;
+  padding: 7px 14px; border-radius: 4px; cursor: pointer;
+  border: 0.5px solid var(--border2); background: transparent;
+  color: var(--text2); text-transform: uppercase; transition: all 0.15s;
+  white-space: nowrap;
+}
+.bar-btn:hover:not(:disabled) { background: var(--bg3); color: var(--text); }
+.bar-btn.active { background: var(--green); color: #d4f0c4; border-color: transparent; }
+.bar-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.bar-btn#btn-end-turn { margin-left: auto; color: var(--gold); border-color: var(--gold2); }
+.bar-btn#btn-end-turn:hover:not(:disabled) { background: rgba(196,170,90,0.12); }
+#info-panel { flex: 1; font-size: 13px; font-style: italic; color: var(--text2); padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ── Menus ── */
+.float-menu {
+  position: fixed; z-index: 60;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 10px; min-width: 210px;
+  display: none; bottom: 58px;
+}
+.float-menu.open { display: block; }
+#buildMenu  { left: 46px; }
+#spawnMenu  { left: 118px; }
+.menu-title { font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 0.22em; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; padding: 0 4px; }
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: 4px; cursor: pointer; gap: 10px;
+  transition: background 0.1s;
+}
+.menu-item:hover:not(.disabled) { background: var(--bg3); }
+.menu-item.disabled { opacity: 0.38; cursor: not-allowed; }
+.item-name { font-size: 13px; color: var(--text); }
+.item-cost { font-size: 11px; color: var(--text2); white-space: nowrap; }
+.item-lock { font-size: 10px; color: var(--text3); font-style: italic; }
+
+/* ── Tooltip ── */
+.tooltip {
+  position: fixed; z-index: 200; pointer-events: none;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: 6px; padding: 10px 13px; max-width: 220px;
+  display: none; font-size: 13px;
+}
+.tooltip.visible { display: block; }
+.tt-title { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.tt-row { color: var(--text2); font-size: 12px; margin-top: 2px; line-height: 1.4; }
+.tt-row.warn { color: #de7a7a; }
+.tt-row.gold { color: var(--gold); }
+.tooltip hr { border: none; border-top: 0.5px solid var(--border); margin: 6px 0; }
+
+/* ── Turn flash ── */
+.turn-flash {
+  position: fixed; inset: 0; z-index: 250; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; opacity: 0;
+}
+.turn-flash.show { animation: turnAnim 1.4s ease forwards; }
+@keyframes turnAnim { 0%{opacity:0} 15%{opacity:1} 70%{opacity:1} 100%{opacity:0} }
+.turn-flash-inner {
+  font-family: 'Cinzel', serif; font-size: 26px; font-weight: 700;
+  padding: 18px 44px; border-radius: 5px; letter-spacing: 0.1em; border: 1px solid;
+}
+.turn-flash-inner.p1 { background: rgba(74,138,170,0.18); border-color: var(--p1); color: var(--p1l); }
+.turn-flash-inner.p2 { background: rgba(170,74,74,0.18);  border-color: var(--p2); color: var(--p2l); }
+
+/* ── Win modal ── */
+.modal-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 10px; padding: 36px; text-align: center; max-width: 340px; width: 90%; animation: popIn 0.22s ease; }
+@keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-title { font-family: 'Cinzel', serif; font-size: 22px; font-weight: 700; margin-bottom: 8px; color: var(--gold); }
+.modal-sub { font-size: 15px; font-style: italic; color: var(--text2); margin-bottom: 24px; }
+.modal-btn { font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.12em; padding: 12px 28px; border-radius: 4px; cursor: pointer; border: none; text-transform: uppercase; background: var(--green); color: #d4f0c4; transition: background 0.18s; }
+.modal-btn:hover { background: #4a8a3a; }
+
+/* ── Game log (small, bottom-right) ── */
+.game-log {
+  position: fixed; bottom: 58px; right: 8px; z-index: 30;
+  width: 240px; max-height: 120px; overflow-y: auto;
+  background: rgba(10,15,22,0.8); border: 0.5px solid var(--border);
+  border-radius: 6px; padding: 6px 8px;
+}
+.log-line { font-size: 11px; color: var(--text2); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ── LOBBY ── -->
+<div id="lobby-screen" class="screen">
+  <div class="lobby-bg"></div>
+  <div class="lobby-content">
+    <p class="lobby-eyebrow">Multiplayer Strategy</p>
+    <h1 class="lobby-title">Realm &<br>Resource</h1>
+    <p class="lobby-sub">Chess strategy meets frontier settlement</p>
+
+    <div class="lobby-section">
+      <div class="lobby-label">Server</div>
+      <div class="server-row">
+        <span class="server-label">URL</span>
+        <input class="lobby-input" id="server-url" placeholder="http://localhost:3000" style="margin-bottom:0;flex:1;">
+      </div>
+      <button class="lobby-btn primary" id="btn-host">Host New Game</button>
+    </div>
+
+    <div class="lobby-section">
+      <div class="lobby-label">Join Existing Game</div>
+      <input class="lobby-input" id="join-code" placeholder="Room code (e.g. ABC-123)" maxlength="7">
+      <button class="lobby-btn secondary" id="btn-join">Join Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── WAITING ── -->
+<div id="waiting-screen" class="screen hidden">
+  <div class="waiting-box">
+    <div class="waiting-title">Waiting for opponent…</div>
+    <div class="waiting-code" id="room-code-display">---</div>
+    <div id="waiting-msg"></div>
+  </div>
+</div>
+
+<!-- ── GAME ── -->
+<div id="game-screen" class="screen hidden">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-player" id="hud-left">
+      <div class="player-badge" id="my-badge">Player 1</div>
+      <div class="res-group">
+        <span class="res-chip gold"><span class="label">G</span><span id="res-gold">5</span></span>
+        <span class="res-chip wood"><span class="label">W</span><span id="res-wood">3</span></span>
+        <span class="res-chip food"><span class="label">F</span><span id="res-food">3</span></span>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div class="hud-turn opp-turn" id="hud-turn">Waiting…</div>
+    </div>
+    <div class="hud-player right">
+      <!-- opponent resources hidden until we add spectate / shared view -->
+      <div class="player-badge" id="opp-badge">Player 2</div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Bottom bar -->
+  <div class="bottom-bar">
+    <button class="bar-btn active" id="btn-move" data-mode="move">Move</button>
+    <button class="bar-btn" id="btn-build" data-mode="build">Build</button>
+    <button class="bar-btn" id="btn-spawn" data-mode="spawn">Spawn</button>
+    <span id="info-panel">Connecting…</span>
+    <button class="bar-btn" id="btn-end-turn">End Turn ↵</button>
+  </div>
+
+  <!-- Build menu -->
+  <div class="float-menu" id="buildMenu">
+    <div class="menu-title">Build</div>
+    <div class="menu-item build-item" data-build="road">
+      <span class="item-name">Road</span>
+      <span class="item-cost">2 wood · 1 gold</span>
+    </div>
+    <div class="menu-item build-item" data-build="farm">
+      <span class="item-name">Farm</span>
+      <span class="item-cost">3 wood · 2 gold</span>
+    </div>
+    <div class="menu-item build-item" data-build="barracks">
+      <span class="item-name">Barracks</span>
+      <span class="item-cost">4 wood · 3 gold</span>
+    </div>
+    <div class="menu-item build-item" data-build="barracks2">
+      <span class="item-name">Barracks II</span>
+      <span class="item-cost">3 wood · 4 gold</span>
+    </div>
+    <div class="menu-item build-item" data-build="barracks3">
+      <span class="item-name">Barracks III</span>
+      <span class="item-cost">4 wood · 6 gold</span>
+    </div>
+  </div>
+
+  <!-- Spawn menu -->
+  <div class="float-menu" id="spawnMenu">
+    <div class="menu-title">Spawn Unit</div>
+    <div class="menu-item spawn-item" id="spawn-pawn" data-spawn="pawn">
+      <span class="item-name">Pawn</span>
+      <span class="item-cost">1 food · 1 gold</span>
+    </div>
+    <div class="menu-item spawn-item" id="spawn-spearman" data-spawn="spearman">
+      <span class="item-name">Spearman</span>
+      <span class="item-cost">2 food · 2 gold</span>
+    </div>
+    <div class="menu-item spawn-item" id="spawn-archer" data-spawn="archer">
+      <span class="item-name">Archer</span>
+      <span class="item-cost">2 food · 3 gold</span>
+    </div>
+    <div class="menu-item spawn-item" id="spawn-knight" data-spawn="knight">
+      <span class="item-name">Knight</span>
+      <span class="item-cost">3 food · 4 gold</span>
+    </div>
+  </div>
+
+</div><!-- /game-screen -->
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Turn flash -->
+<div class="turn-flash" id="turn-flash">
+  <div class="turn-flash-inner p1" id="turn-flash-inner">Player 1's Turn</div>
+</div>
+
+<!-- Win modal -->
+<div class="modal-overlay" id="win-modal">
+  <div class="modal">
+    <div class="modal-title" id="win-title">Player 1 Wins!</div>
+    <div class="modal-sub" id="win-sub">The enemy city has fallen.</div>
+    <button class="modal-btn" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<!-- Game log -->
+<div class="game-log" id="game-log"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
