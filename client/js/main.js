@@ -132,10 +132,11 @@ async function connectNetwork(url) {
 function onStateUpdate(state) {
   const wasNull = !gameState;
   const prevPhase = gameState?.phase;
+  const prevConnected = gameState?.playersConnected ?? 0;
+  const prevTurn = gameState?.turn ?? 0;
   gameState = state;
 
   if (state.phase === 'placement' || state.phase === 'game') {
-    const prevConnected = gameState?.playersConnected ?? 0;
     if (state.playersConnected >= 2 && prevConnected < 2) {
       // Both players now present — enter game screen
       showScreen('game');
@@ -155,7 +156,7 @@ function onStateUpdate(state) {
       }
     } else if (state.phase === 'game') {
       const isMyTurn = state.currentPlayer === myPlayerId;
-      if (isMyTurn && (!prevPhase || prevPhase !== 'game' || state.turn !== (gameState?.turn ?? 0))) {
+      if (isMyTurn && (!prevPhase || prevPhase !== 'game' || state.turn !== prevTurn)) {
         flashTurn(myPlayerId);
       }
       if (isMyTurn) setInfo('Your turn — click a unit to move, or use build buttons below');
